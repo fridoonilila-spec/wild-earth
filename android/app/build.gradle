@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'ir.arsh.wildearth'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'ir.arsh.wildearth'
+    minSdk 26
+    targetSdk 35
+    versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+    versionName "1." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+  }
+  signingConfigs { own {
+    storeFile rootProject.file('key.p12'); storeType 'pkcs12'
+    storePassword 'wildearth'; keyAlias 'app'; keyPassword 'wildearth'
+  } }
+  buildTypes { release { signingConfig signingConfigs.own; minifyEnabled false } }
+  lint { checkReleaseBuilds false }
+}

@@ -1,0 +1,39 @@
+name: APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 */5 * *'   # کلید امضا در حافظه‌ی GitHub بماند
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: key
+        with:
+          path: android/key.p12
+          key: signing-key-v1
+      - name: Create signing key
+        if: steps.key.outputs.cache-hit != 'true' && github.event_name != 'schedule'
+        run: keytool -genkeypair -keystore android/key.p12 -storetype pkcs12 -storepass wildearth -keypass wildearth -alias app -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Wild Earth"
+      - uses: actions/setup-java@v4
+        if: github.event_name != 'schedule'
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        if: github.event_name != 'schedule'
+        with: { gradle-version: '8.11.1' }
+      - name: Build
+        if: github.event_name != 'schedule'
+        run: |
+          cd android && gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../WildEarth.apk
+      - name: Publish
+        if: github.event_name != 'schedule'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "app-$GITHUB_RUN_NUMBER" WildEarth.apk --title "WILD EARTH $GITHUB_RUN_NUMBER" --notes "Android app" --latest
