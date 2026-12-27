@@ -204,6 +204,13 @@ textarea{background:#0b0e15;color:#cdd6e6;border:1px solid #ffffff26}
 #ask{display:none;position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:7;direction:rtl;text-align:center;background:#0d111af5;color:#eef1f6;border:1px solid #cfa85a;border-radius:14px;padding:10px 14px;font-size:12.5px;font-weight:700;box-shadow:0 10px 30px #000a;width:max-content;max-width:88%}
 #ask button{margin:8px 4px 0;padding:7px 18px;border-radius:9px;background:#232b3c;border:1px solid #ffffff26;font-weight:700}
 #ask .yes{background:linear-gradient(#f0d48c,#bd9142);color:#171208}#ask .no{color:#ff9b90}
+#pad #fish{right:172px;bottom:150px;width:56px;height:56px;font-size:26px;border-color:#7fd0f5}#pad #fish.bite{background:#e2453d;font-size:34px;font-weight:900;animation:fishb .25s infinite alternate}@keyframes fishb{to{transform:scale(1.18)}}
+@media(max-height:500px){#pad #fish{right:64px;bottom:108px;width:44px;height:44px;font-size:20px}}
+#herobtn{position:relative}#herobtn.dot::after{content:'';position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#ff4d4d;border:2px solid #0b0e15}
+.hlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.hrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#ffffff0c;border:1px solid #ffffff14}.hrow.on{border-color:#cfa85a;background:#cfa85a1c}
+.hrow i{font-style:normal;font-size:20px;width:26px;text-align:center}.hrow div{flex:1;min-width:0;display:flex;flex-direction:column}.hrow b{font-size:11.5px}.hrow span{font-size:10px;color:#a8b3c6}
+.hrow button{border-radius:8px;padding:5px 10px;font-size:11px;background:#cfa85a;color:#1a1206;font-weight:900}.hrow button:disabled{opacity:.35}
 </style>
 </head>
 <body class="intro">
@@ -258,6 +265,7 @@ textarea{background:#0b0e15;color:#cdd6e6;border:1px solid #ffffff26}
 <div id="clockbox"><canvas id="compass" width="380" height="44"></canvas><div id="daytime"></div></div>
 <div id="corner"><canvas id="map" width="172" height="172"></canvas><div id="coinbox"><svg><use href="#i-coin"/></svg><span id="coins">0</span></div></div>
 <div id="side">
+ <button class="medal" id="herobtn" aria-label="قهرمان"><svg><use href="#i-hero"/></svg></button>
  <button class="medal" id="bag" aria-label="کیف"><svg><use href="#i-bag"/></svg></button>
  <button class="medal" id="mapbtn" aria-label="نقشه"><svg><use href="#i-map"/></svg></button>
  <button class="medal" id="netbtn" aria-label="آنلاین" style="display:none"><svg><use href="#i-globe"/></svg><b></b></button>
@@ -272,6 +280,7 @@ textarea{background:#0b0e15;color:#cdd6e6;border:1px solid #ffffff26}
  <button class="medal" id="gather" aria-label="برداشتن"></button>
  <button class="medal" id="eat" aria-label="خوردن"></button>
  <button class="medal" id="potion" aria-label="معجون"></button>
+ <button class="medal" id="fish" aria-label="ماهیگیری" style="display:none">🎣</button>
  <button class="medal" id="rest" aria-label="استراحت"><svg><use href="#i-sleep"/></svg></button>
  <button class="medal" id="mount" aria-label="اسب"><svg><use href="#i-horse"/></svg></button>
 </div>
@@ -532,7 +541,7 @@ function eatFruit(){
  start('eat',1.4,null,3,n=>{SFX.crunch();spray(player.x,50,player.z+8,n%2?'#e0362a':'#ff8a6a',10,55,50,3.5)},
   ()=>{hunger=Math.min(100,hunger+22);hp=Math.min(maxHp(),hp+3);for(let i=0;i<9;i++)parts.push({x:player.x+(Math.random()-.5)*34,y:40+Math.random()*30,z:player.z,vx:0,vz:0,vy:30+Math.random()*25,g:0,life:.9,color:i%2?'#ff5d7a':'#9dff9d',size:4});[523,784].forEach((f,i)=>setTimeout(()=>sound(f,.2,'sine',.08),i*110));float('+۲۲ غذا ❤️','#ffc1cc')});
 }
-const maxHp=()=>100+(level-1)*14;
+const maxHp=()=>100+(level-1)*14+sk('vit')*20;
 function gainXp(n){setTimeout(()=>{rescaleBosses();if(!dun)for(const g of wolves)if(!isBoss(g.type)&&g.hp>=g.max){const q=spawn(g.type,g.x,g.z);Object.assign(g,{lv:q.lv,hp:q.hp,max:q.max,dmg:q.dmg})}},0);
  xp+=n;
  while(xp>=level*60){xp-=level*60;level++;hp=maxHp();float('⭐ سطح '+level,'#ffe27a');float('💪 قدرت +۱۸٪ · ❤️ جان +۱۴','#9dff9d');SFX.level()}
@@ -551,7 +560,7 @@ const zoneLv=(x,z)=>x<250000?Math.floor(Math.max(0,Math.hypot(x,z)-6000)/18000):
 function spawn(type,x,z,lv){const k=KINDS[type];lv=BOSSLV[type]?(level||1)+BOSSLV[type]:lv||(level||1)+zoneLv(x,z);const q=(1+.2*(lv-1))*(BOSSLV[type]?2.4:1),hp=Math.round(k.hp*q);return {type,x,z,lv,hp,max:hp,dmg:Math.round(k.d*(1+(BOSSLV[type]?.07:.12)*(lv-1))),bite:1,wind:0,flash:0,kx:0,kz:0,home:{x,z},a:0}}
 
 function reset(){
- initMagic();hailEnd();hailCool=6;inside=null;memo={};guildN=0;board=null;if(chatAbort)chatAbort.abort();dun=null;cleared={};bounty=null;ally=null;ev=null;evLog=[];evWait=45;ore=0;plus={};endless=null;for(const k in friends)delete friends[k];makeNpcs();$('talk').style.display='none';
+ resetExtra();initMagic();hailEnd();hailCool=6;inside=null;memo={};guildN=0;board=null;if(chatAbort)chatAbort.abort();dun=null;cleared={};bounty=null;ally=null;ev=null;evLog=[];evWait=45;ore=0;plus={};endless=null;for(const k in friends)delete friends[k];makeNpcs();$('talk').style.display='none';
  act=null;texts=[];falls=[];shake=0;shots=[];corpses=[];combatReset();
  player.x=VILLAGES[0].x;player.z=VILLAGES[0].z+270;camX=player.x;camZ=player.z;objects.forEach(o=>{o.hit=0;o.gone=0});chunks.clear();refresh(true);hp=hunger=thirst=100;day=1;clock=480;
  inv={wood:0,stone:0,berries:2,meat:0,hide:0};coins=20;potions=1;arrows=0;own={fist:true};weapon='fist';armor=0;xp=0;level=1;bossDead=false;
@@ -794,7 +803,7 @@ function doMagic(){
 function castMagic(){
  if(!started||!magic||act)return;
  if(mg.cd>0){notify('هنوز آماده نیست ('+Math.ceil(mg.cd)+' ثانیه)');return}
- mg.cd=magic.cd;doMagic();if(magic.t===4)mg.echo=.35;hud();
+ mg.cd=magic.cd*(1-sk('mana')*.07);doMagic();if(magic.t===4)mg.echo=.35;hud();
 }
 function magicUpdate(dt){
  if(!magic)return;
@@ -1722,7 +1731,7 @@ function drawWolf(g,fall){
 }
 // ----- ذخیره -----
 const KEY='wildEarthSave';
-const snapshot=()=>JSON.stringify({v:1,look,magic:magic&&magic.seed,p:inside?[inside.out.x,inside.out.z]:dun?[dun.out.x,dun.out.z]:[Math.round(player.x),Math.round(player.z)],cleared,bounty,ally:ally&&ally.name,ore,plus,friends,evLog,endless,guildN,memo,lairs:Object.fromEntries(Object.entries(LAIRS).map(([t,l])=>[t,[Math.round(l.x),Math.round(l.z)]])),hp,hunger,thirst,day,clock,inv,coins,potions,arrows,own,weapon,armor,xp,level,bossDead,quest,stats,fires:dun?dun.back.fires:fires,shelters:dun?dun.back.shelters:shelters,visited,horse,riding,slain});
+const snapshot=()=>JSON.stringify({v:1,x:XS,look,magic:magic&&magic.seed,p:inside?[inside.out.x,inside.out.z]:dun?[dun.out.x,dun.out.z]:[Math.round(player.x),Math.round(player.z)],cleared,bounty,ally:ally&&ally.name,ore,plus,friends,evLog,endless,guildN,memo,lairs:Object.fromEntries(Object.entries(LAIRS).map(([t,l])=>[t,[Math.round(l.x),Math.round(l.z)]])),hp,hunger,thirst,day,clock,inv,coins,potions,arrows,own,weapon,armor,xp,level,bossDead,quest,stats,fires:dun?dun.back.fires:fires,shelters:dun?dun.back.shelters:shelters,visited,horse,riding,slain});
 function load(text){
  const d=JSON.parse(text);
  const num=v=>Number.isFinite(v);
@@ -1741,6 +1750,7 @@ function load(text){
  ore=Number.isFinite(d.ore)?d.ore:0;plus={};for(const k in WEAPONS)if(d.plus&&Number.isFinite(d.plus[k]))plus[k]=d.plus[k];
  if(d.lairs){hideLairs(d.lairs);for(const g of wolves)if(LAIRS[g.type]){g.x=g.home.x=LAIRS[g.type].x;g.z=g.home.z=LAIRS[g.type].z}}
  rescaleBosses();chunks.clear();refresh(true);
+ loadExtra(d.x);
  guildN=Number.isFinite(d.guildN)?d.guildN:0;memo={};for(const [k,m] of Object.entries(d.memo||{}))if(m&&Array.isArray(m.h)&&Array.isArray(m.notes))memo[k]={h:m.h.slice(-6).map(x=>[String(x[0]).slice(0,200),String(x[1]).slice(0,300)]),notes:m.notes.slice(-6).map(x=>String(x).slice(0,120))};
  for(const k in friends)delete friends[k];for(const k in d.friends||{})if(Number.isFinite(d.friends[k]))friends[k]=d.friends[k];
  evLog=Array.isArray(d.evLog)?d.evLog.filter(k=>EVENTS[k]):[];endless=d.endless&&Number.isFinite(d.endless.n)&&typeof d.endless.label==='string'?d.endless:null;
@@ -1947,7 +1957,7 @@ function swungWeapon(part,w,sh,hy,side,P){
  weaponModel((m,sd,y,f,sx,sy,sz,col,rx,nl)=>{const dy=y-hy,df=f-sh;part(m,sd,hy+dy*c+df*s,f0-dy*s+df*c,sx,sy,sz,col,(rx||0)-P.pitch,nl)},w,sh,hy,side);
 }
 function hurtFoe(g,dmg,o){
- const crit=o&&o.crit||Math.random()<.15;dmg=Math.round(dmg*(1+.18*(level-1))*(crit?2:1));
+ const crit=o&&o.crit||Math.random()<.15+sk('crit')*.05;dmg=Math.round(dmg*(1+.18*(level-1))*(1+sk('pow')*.08)*(crit?2:1));
  g.hp-=dmg;g.flash=.15;g.angry=8;
  const dx=g.x-player.x,dz=g.z-player.z,m=Math.hypot(dx,dz)||1,push=(isBig(g.type)?40:g.type==='bear'?110:260)*(o?o.push:1);
  g.kx=dx/m*push;g.kz=dz/m*push;if(!isBig(g.type)&&(!o||o.stagger)){g.wind=0;g.tel=null;g.leap=null;g.hop=0;g.aim=false;g.slam=false}
@@ -1956,7 +1966,7 @@ function hurtFoe(g,dmg,o){
  if(weapon==='fist'||weapon==='spear'&&!crit)SFX.punch(crit);else if(weapon==='bow')SFX.punch(false);else SFX.slash(crit);
  beast(g,'hurt');shake=crit?7:3;
  if(g.hp<=0){
-  const k=KINDS[g.type],q=(BOSSLV[g.type]?3:1)*(1+.15*(g.lv-1)),gold=Math.round(k.coin*q);g.dead=true;corpses.push({...g,t:0});
+  const k=KINDS[g.type],q=(BOSSLV[g.type]?3:1)*(1+.15*(g.lv-1)),gold=Math.round(k.coin*q*(1+sk('loot')*.12));g.dead=true;corpses.push({...g,t:0});
   if(g.type==='lord'&&dun){dun.done=true;banner('فرمانروا شکست خورد','صندوق گنج را باز کن')}
   inv.meat+=k.meat;inv.hide+=k.hide;coins+=ev&&ev.id==='blood'?gold*2:gold;stats[g.type]=(stats[g.type]||0)+1;
   flyTo(g.x,25,g.z,'#ffd23a',8,6);float('+'+gold+' 🪙  +'+k.meat+' 🍖  +'+k.hide+' پوست','#ffe9a8');gainXp(Math.round(k.xp*q));
@@ -1970,6 +1980,7 @@ function catchRabbit(i){
 function gather(){
  if(!started||act)return;
  const ea=eventAction();if(ea){ea[2]();return}
+ const wc=chestNear();if(wc){openWorldChest(wc);return}
  const tc=townContext();if(tc){tc[2]();return}
  const n=npcNear();if(n){talk(n);return}
  if(dun){
@@ -2050,6 +2061,7 @@ function banner(title,sub){
 // کاری که دکمه‌ی سبز الان انجام می‌دهد
 function context(){
  const ea=eventAction();if(ea)return ea;
+ if(chestNear())return ['chest','باز کردن'];
  const tc=townContext();if(tc)return tc;
  if(npcNear())return ['talk','گفتگو'];
  if(dun){const c=chestPos();if(dun.done&&!dun.looted&&Math.hypot(player.x-c.x,player.z-c.z)<80)return ['chest','باز کردن'];return Math.hypot(player.x-IN.x,player.z-160)<60||(dun.done&&Math.hypot(player.x-IN.x-150,player.z-c.z)<60)?['gate','خروج']:['hand','برداشتن']}
@@ -2073,6 +2085,7 @@ function hud(){
  $('attack').style.setProperty('--cd',cool/WEAPONS[weapon].cd*100+'%');
  const [ic,label]=context();
  html('gather',icon({talk:'scroll',chest:'bag',gate:'sleep'}[ic]||ic)+'<span>'+label+'</span>');
+ extraHud();
  html('eat',icon(inv.berries||!inv.meat?'berry':'meat')+badge(inv.berries||inv.meat));
  html('potion',icon('potion')+badge(potions));
  $('mount').style.display=horse?'':'none';$('mount').style.filter=riding?'brightness(1.8)':'';
@@ -2098,7 +2111,7 @@ function checkQuest(){
  html('quest',(ev?'<u>'+EVENTS[ev.id].n+(ev.x!==undefined?' · '+dirTo(ev.x,ev.z):'')+'</u><br>':'')+q[0]+' <bdi>'+Math.min(a,n)+'/'+n+'</bdi><i><b style="width:'+Math.min(100,a/n*100)+'%"></b></i>');
 }
 // ----- دفترچه -----
-const TABS=[['bag','کیف','bag'],['craft','ساخت','hammer'],['shop','فروشگاه','shop'],['map','نقشه','map'],['online','آنلاین','globe'],['quests','مأموریت','scroll'],['settings','تنظیمات','gear']];
+const TABS=[['hero','قهرمان','hero'],['bag','کیف','bag'],['craft','ساخت','hammer'],['shop','فروشگاه','shop'],['map','نقشه','map'],['online','آنلاین','globe'],['quests','مأموریت','scroll'],['settings','تنظیمات','gear']];
 function openPanel(type){
  if(!started&&!panel)return;
  panel=type;started=false;joyEnd();drawPanel();$('panel').style.display='flex';
@@ -2133,7 +2146,8 @@ function drawPanel(){
    section('خرید');BUY.forEach(([id,n,p])=>{const has=(id==='horse'&&horse)||(WEAPONS[id]&&own[id])||(id==='leather'&&armor>=.35)||(id==='iron'&&armor>=.6);card(ICON[id],n.replace(/^\S+ /,''),has?'داری ✓':p+' سکه',()=>buy(id,p),has||coins<p)});
    section('فروش همه');SELL.forEach(([k,n,p])=>card(ICON[k],n+' × '+inv[k],'+'+inv[k]*p+' سکه',()=>{coins+=inv[k]*p;inv[k]=0;sound(1000,.15,'square',.05)},!inv[k]));
   }
- }else if(panel==='online')onlinePanel(body,el,title,section,card);
+ }else if(panel==='hero')heroPanel(body,el,title);
+ else if(panel==='online')onlinePanel(body,el,title,section,card);
  else if(panel==='map')drawBigMap(body,el,title,section,card);
  else if(panel==='quests'){
   if(quest>=quests.length)el(body,'div','quest-row now',currentQuest()[0]+' — '+currentQuest()[2]+' سکه');
@@ -2141,6 +2155,7 @@ function drawPanel(){
  }else{
   const row=(label,opts,cur,fn)=>{const d=el(body,'div','setrow');el(d,'span','',label);for(const [v,n] of opts){const q=el(d,'button','seg'+(v===cur?' on':''),n);q.type='button';q.onclick=()=>{fn(v);SFX.coin();drawPanel()}}};
   {const d=el(body,'div','setrow');el(d,'span','','بلندی صدا');const q=el(d,'input');q.type='range';q.min=0;q.max=1;q.step=.05;q.value=snd.vol;q.oninput=()=>setVolume(+q.value);q.onchange=()=>SFX.level()}
+  {const d=el(body,'div','setrow');el(d,'span','','موسیقی');const q=el(d,'input');q.type='range';q.min=0;q.max=1;q.step=.05;q.value=music.vol;q.oninput=()=>setMusic(+q.value)}
   row('گرافیک',[[false,'روان'],[true,'کامل']],hq,v=>setQuality(v));
   row('وضوح تصویر',[[1.15,'عادی'],[1.6,'بالا'],[2,'خیلی بالا']],rcap,v=>setRes(v));
   row('دوربین',[[1.45,'نزدیک'],[1,'عادی'],[.7,'دور']],zoom,v=>{zoom=v});
@@ -2186,7 +2201,7 @@ function setQuality(v){hq=v;rscale=1;resize();try{localStorage.setItem('wildHQ',
 {const A=$('attack'),up=()=>atkHeld=false;A.onpointerdown=e=>{e.preventDefault();try{A.setPointerCapture(e.pointerId)}catch(_){}atkHeld=true;attack()};A.onpointerup=A.onpointercancel=A.onlostpointercapture=up;A.onclick=e=>{if(!e.detail)attack()};A.oncontextmenu=e=>e.preventDefault();addEventListener('blur',up);
  const D=$('dodge');D.onpointerdown=e=>{e.preventDefault();dodge()};D.onclick=e=>{if(!e.detail)dodge()}}$('cast').onclick=castMagic;addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')castMagic()});$('gather').onclick=gather;$('eat').onclick=eat;$('potion').onclick=drinkPotion;$('rest').onclick=rest;
 $('mapbtn').onclick=()=>openPanel('map');$('mount').onclick=()=>{if(!started||act||!horse)return;riding=!riding;sound(riding?300:200,.2,'square',.06);hud()};
-$('bag').onclick=()=>openPanel('bag');$('netbtn').onclick=()=>openPanel('online');$('gearbtn').onclick=()=>openPanel('settings');
+$('bag').onclick=()=>openPanel('bag');$('herobtn').onclick=()=>openPanel('hero');$('fish').onclick=()=>fishTap();$('netbtn').onclick=()=>openPanel('online');$('gearbtn').onclick=()=>openPanel('settings');
 $('view').onclick=()=>{zoom=zoom===1?1.45:zoom>1?.7:1};
 $('map').onclick=()=>openPanel('map');
 
@@ -2318,7 +2333,7 @@ function update(dt){
  let x=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
  let y=moveY+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  let n=Math.hypot(x,y);if(n>1){x/=n;y/=n}
- const speed=act||roll?0:(atk?.3:1)*(riding?340:185)*(mg.haste>0?1.6:1)*(inPond(player.x,player.z,0)?.5:1);
+ const speed=act||roll?0:(atk?.3:1)*(riding?340:185)*(mg.haste>0?1.6:1)*(inPond(player.x,player.z,0)?.5:1)*(1+sk('spd')*.04);
  if(act)x=y=0;
  if(dun)moveIn(player,player.x+x*speed*dt,player.z+y*speed*dt);
  else if(inside)inMove(player,player.x+x*speed*dt,player.z+y*speed*dt);
@@ -2331,7 +2346,7 @@ function update(dt){
  const vi=indoors()?-1:villageNear(HW);if(vi>=0&&!visited.includes(vi)){visited.push(vi);banner(VILLAGES[vi].n,'دهکده‌ی تازه پیدا شد');gainXp(40);save()}
  const bm=indoors()?lastBiome:biome(player.x,player.z);if(bm!==lastBiome){if(lastBiome>=0)banner(BIOMES[bm].n,'سرزمین تازه');lastBiome=bm}
  if(waypoint&&Math.hypot(waypoint.x-player.x,waypoint.z-player.z)<150){waypoint=null;notify('📍 رسیدی')}
- hunger=Math.max(0,hunger-dt*.28);thirst=Math.max(0,thirst-dt*(biome(player.x,player.z)===1?.6:.4));
+ const sur=1-sk('sur')*.12;hunger=Math.max(0,hunger-dt*.28*sur);thirst=Math.max(0,thirst-dt*(biome(player.x,player.z)===1?.6:.4)*sur);
  if(!hunger||!thirst)hp=Math.max(0,hp-dt*2);
  else if(hunger>60&&thirst>60)hp=Math.min(maxHp(),hp+dt*.4);
  objects.forEach(o=>{if(o.gone)o.gone=Math.max(0,o.gone-dt)});
@@ -2388,6 +2403,7 @@ function update(dt){
  if(rain){thirst=Math.min(100,thirst+dt*1.2);fires.forEach(f=>f.life-=dt*.5)}
  ambT-=dt;
  ambience(dt);
+ updateExtra(dt);
  updateNpcs(dt);
  updateDirector(dt);
  updateFx(dt);
@@ -3212,8 +3228,8 @@ function render(dt){
   if(creator){
    if(inside)drawRoom();else{set(0,0,0,1);VILLAGES.forEach(v=>{if(Math.abs(v.x-camX)<HW+900&&v.z-HD-camZ<400&&camZ-v.z-HD<1350)drawTown(v,false)});drawScenery();objects.forEach(o=>{if(!o.gone&&o.z<player.z-90&&seen(o))draw(M[o.type][o.v],o.x,0,o.z,o.size,o.size,o.size,o.phase)})}
    drawPlayer();set(0,0,0,1);return}
-  if(inside){drawRoom();npcs.forEach(p=>{if(sameRoom(p))drawNpc(p)});if(ally)drawNpc(ally);drawPlayer();set(0,0,1,1);parts.forEach(p=>{if(!p.fly||p.t>0){const z=p.size*(p.fly?1:Math.min(1,p.life*2.5));draw(M.box,p.x,p.y+4,p.z,z,z,z,p.life*9,p.life*7,p.color)}});set(0,0,0,1);return}
-  if(dun){magicDraw();drawDungeon();drawPlayer();if(ally)drawNpc(ally);wolves.forEach(g=>drawWolf(g));drawHazards();corpses.forEach(c=>drawWolf(c,c.t));shots.forEach(q=>draw(M.box,q.x,38,q.z,2.5,2.5,26,q.a,0,'#d9c49a'));set(0,0,1,1);parts.forEach(p=>{if(!p.fly||p.t>0){const z=p.size*(p.fly?1:Math.min(1,p.life*2.5));draw(M.box,p.x,p.y+4,p.z,z,z,z,p.life*9,p.life*7,p.color)}});set(0,0,0,1);return}
+  if(inside){drawRoom();npcs.forEach(p=>{if(sameRoom(p))drawNpc(p)});if(ally)drawNpc(ally);drawPlayer();drawPet();set(0,0,1,1);parts.forEach(p=>{if(!p.fly||p.t>0){const z=p.size*(p.fly?1:Math.min(1,p.life*2.5));draw(M.box,p.x,p.y+4,p.z,z,z,z,p.life*9,p.life*7,p.color)}});set(0,0,0,1);return}
+  if(dun){magicDraw();drawDungeon();drawPlayer();drawPet();if(ally)drawNpc(ally);wolves.forEach(g=>drawWolf(g));drawHazards();corpses.forEach(c=>drawWolf(c,c.t));shots.forEach(q=>draw(M.box,q.x,38,q.z,2.5,2.5,26,q.a,0,'#d9c49a'));set(0,0,1,1);parts.forEach(p=>{if(!p.fly||p.t>0){const z=p.size*(p.fly?1:Math.min(1,p.life*2.5));draw(M.box,p.x,p.y+4,p.z,z,z,z,p.life*9,p.life*7,p.color)}});set(0,0,0,1);return}
   magicDraw();drawGates();drawPeers();npcs.forEach(p=>{if(!p.room&&seen(p))drawNpc(p)});if(ally)drawNpc(ally);
  // ===== جزئیات دنیا =====
  ponds.forEach(p=>{
@@ -3244,7 +3260,7 @@ function render(dt){
   set(o.type==='tree'?.5:0,0,0,1);const q=o.hit?Math.sin(o.hit*60)*o.hit:0;draw(o.type==='tree'&&(!hq||isDepth||camZ-o.z>330||Math.abs(o.x-camX)>430)?M.treeLo[o.v]:o.type==='bush'&&(!hq||isDepth||camZ-o.z>300)?M.bushLo[o.v]:M[o.type][o.v],o.x+q*14,0,o.z,o.size*(1+q*.2),o.size*(1-q*.2),o.size*(1+q*.2),o.phase,q*.12);
  });
  set(0,0,0,1);
- drawPlayer();falls.forEach(f=>draw(M.tree[f.o.v],f.o.x,0,f.o.z,f.o.size,f.o.size,f.o.size,f.a,1.55*Math.min(1,(f.t/1.3)**2)));
+ drawPlayer();drawPet();drawWorldChests();drawFishing();falls.forEach(f=>draw(M.tree[f.o.v],f.o.x,0,f.o.z,f.o.size,f.o.size,f.o.size,f.a,1.55*Math.min(1,(f.t/1.3)**2)));
  wolves.forEach(g=>{if(seen(g))drawWolf(g)});drawHazards();rabbits.forEach(r=>{if(seen(r))drawRabbit(r)});
  shelters.forEach(o=>draw(M.tent,o.x,0,o.z,1,1,1));
  // کنده‌ی درخت‌های قطع‌شده و استخوان‌های لانه‌ی خرس
@@ -3334,6 +3350,7 @@ function render(dt){
  let talking=0;npcs.slice().sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z)).forEach(q=>{if(q.sayT>0&&sameRoom(q)&&!q.hidden&&seen(q)&&++talking>2)return;bubble(q)});
  if(ally)bubble(ally);
  drawPeerNames(project);
+ for(const c of chestsAround(700))if(seen(c)){const p=project(c.x,58+Math.sin(time*4)*6,c.z);ctx.font='22px sans-serif';ctx.fillText(c.gold?'🌟':'🎁',p[0],p[1])}
  if(!indoors())DUNGEONS.forEach(d=>{if(seen(d)){ctx.font='bold 12px Tahoma';ctx.fillStyle=d.lv>level+2?'#ff6b5e':'#c9ffb0';ctx.fillText(d.n+' · سطح '+d.lv,...project(d.x,150,d.z))}});
  const sign=(t,x,y,z,sz)=>{const q=project(x,y,z);ctx.font='bold '+sz+'px Tahoma';const wd=ctx.measureText(t).width+14;ctx.fillStyle='#3a2414e6';ctx.fillRect(q[0]-wd/2,q[1]-sz-3,wd,sz+9);ctx.strokeStyle='#c9a24a';ctx.lineWidth=1;ctx.strokeRect(q[0]-wd/2,q[1]-sz-3,wd,sz+9);ctx.fillStyle='#ffe9a8';ctx.fillText(t,q[0],q[1])};
  if(!indoors())VILLAGES.forEach(v=>{if(Math.abs(v.x-camX)>HW+700||Math.abs(v.z-camZ)>HD+900)return;for(const b of BLD)if(b.id){const x=v.x+b.x,z=v.z+b.z+b.d/2;if(Math.abs(x-player.x)<520&&z-player.z<150&&player.z-z<420)sign(b.n,x,b.id==='guild'?96:74,z+16,11)}if(Math.abs(player.z-v.z-HD)<300)sign(v.n,v.x,130,v.z+HD,13)});
@@ -3354,6 +3371,7 @@ function render(dt){
  const dot=(x,z,c,r)=>{map.fillStyle=c;map.beginPath();map.arc(mx(x),mz(z),r,0,TAU);map.fill()};
  ponds.forEach(p=>dot(p.x,p.z,'#4aa3c4',p.r/16));
  shelters.forEach(o=>dot(o.x,o.z,'#e0a85a',5));
+ for(const c of chestsAround(XS.pet==='owl'?6000:R)){const d=Math.hypot(c.x-player.x,c.z-player.z)||1,k=Math.min(1,R*.86/d);dot(player.x+(c.x-player.x)*k,player.z+(c.z-player.z)*k,c.gold?'#fff2a0':'#e8a02a',c.gold?5:4)}
  fires.forEach(o=>dot(o.x,o.z,'#ff8a24',4));
  wolves.forEach(o=>{if(!isBoss(o.type)&&!o.elite)dot(o.x,o.z,'#ff4d4d',4)});
  const pin=(x,z,icon)=>{const d=Math.hypot(x-player.x,z-player.z)||1,k=Math.min(1,R*.86/d);map.font='22px sans-serif';map.textAlign='center';map.fillText(icon,mx(player.x+(x-player.x)*k),mz(player.z+(z-player.z)*k)+7)};
@@ -3369,11 +3387,235 @@ let slow=0;
 function loop(now){
  const dt=Math.min((now-last)/1000||0,.05);last=now;time+=dt;
  netTick(dt);
+ musicTick();
  if(started)update(dt);
  else if(!playing&&!creator){refresh();camX=player.x-90+Math.sin(time*.15)*60}
  render(dt);
  if(started&&hq){slow+=dt>=.036?dt:-dt*.5;slow=Math.max(0,slow);if(slow>3){slow=0;if(rscale>.66){rscale-=.12;resize()}else{setQuality(false);notify('برای روان شدن بازی، کیفیت سبک شد (از 🎒 عوض می‌شه)')}}}
  requestAnimationFrame(loop);
+}
+// ===== قهرمان: مهارت، همراه، صندوق، ماهیگیری، دستاورد، جایزه، موسیقی =====
+const SKILLS=[
+ ['pow','⚔️','قدرت','+۸٪ آسیب',5],['vit','❤️','جان‌سختی','+۲۰ جان',5],['crit','💥','ضربه‌ی کاری','+۵٪ شانس بحرانی',4],
+ ['spd','👟','چابکی','+۴٪ سرعت',4],['mana','✨','تمرکز','جادو ۷٪ زودتر آماده می‌شه',4],['sur','🍖','استقامت','۱۲٪ دیرتر گرسنه و تشنه',4],['loot','🪙','خوش‌شانسی','+۱۲٪ سکه از دشمن',4]
+];
+const PETS={
+ fox:{n:'روباه',d:'گاهی سکه و میوه پیدا می‌کنه',how:'از اول همراهته',c:'#e8782a',c2:'#fff2e0'},
+ pup:{n:'بچه‌گرگ',d:'دشمن نزدیک رو گاز می‌گیره',how:'۲۵ دشمن شکست بده',c:'#4a3a72',c2:'#5ff6ff'},
+ owl:{n:'جغد',d:'صندوق‌های دور رو روی نقشه نشون می‌ده',how:'۳ دهکده پیدا کن',c:'#8a6a44',c2:'#ffe9a8'},
+ drake:{n:'اژدها کوچولو',d:'از دور آتیش پرت می‌کنه',how:'۱۰ صندوق گنج باز کن',c:'#3f9a5a',c2:'#ff9a1f'}
+};
+const freshXS=()=>({sk:{},pet:'fox',pets:{fox:1},chests:{},opened:0,fish:0,gold:0,ach:{}});
+var XS=freshXS(),petObj={x:0,z:0,a:0,cd:8,bite:0},fishing=null,achT=1,dailyReady=false;
+const sk=k=>(XS&&XS.sk[k])||0;
+const skSpent=()=>SKILLS.reduce((s,[k])=>s+sk(k),0);
+const skFree=()=>Math.max(0,(level||1)-1-skSpent());
+function resetExtra(){XS=freshXS();fishing=null;petObj={x:player.x,z:player.z,a:0,cd:8,bite:0}}
+function loadExtra(d){
+ if(!d||typeof d!=='object')return;
+ const int=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
+ for(const [k,,,,max] of SKILLS)XS.sk[k]=int(d.sk&&d.sk[k],max);
+ for(const k in PETS)if(d.pets&&d.pets[k])XS.pets[k]=1;
+ XS.pet=d.pet===''?'':PETS[d.pet]&&XS.pets[d.pet]?d.pet:'fox';
+ for(const k of Object.keys(d.chests||{}).slice(-600))if(/^-?\d+,-?\d+$/.test(k))XS.chests[k]=1;
+ XS.opened=int(d.opened,1e6);XS.fish=int(d.fish,1e6);XS.gold=int(d.gold,1e6);
+ for(const k in d.ach||{})XS.ach[k]=1;
+}
+// ----- صندوق‌های گنج توی دنیا -----
+const CC=2400,wcMemo=new Map();
+function chestIn(cx,cz){
+ const key=cx+','+cz;let c=wcMemo.get(key);
+ if(c===undefined){
+  const r=n=>(hash(cx*31+n,cz*17-n)>>>0)%1000/1000;
+  c=null;
+  if(r(5)<.34){const x=(cx+.15+r(9)*.7)*CC,z=(cz+.15+r(13)*.7)*CC;
+   if(Math.abs(x)<LIMIT&&Math.abs(z)<LIMIT&&!clearZone(x,z)&&!inTown(x,z,200))c={key,x,z,gold:r(21)<.16}}
+  if(wcMemo.size>3000)wcMemo.clear();wcMemo.set(key,c);
+ }
+ return c;
+}
+function chestsAround(R){
+ const out=[];if(indoors())return out;
+ for(let i=Math.floor((player.x-R)/CC);i<=Math.floor((player.x+R)/CC);i++)for(let j=Math.floor((player.z-R)/CC);j<=Math.floor((player.z+R)/CC);j++){
+  const c=chestIn(i,j);if(c&&!XS.chests[c.key])out.push(c)}
+ return out;
+}
+const chestNear=()=>chestsAround(100).find(c=>Math.hypot(player.x-c.x,player.z-c.z)<85);
+function openWorldChest(c){
+ XS.chests[c.key]=1;XS.opened++;
+ const m=c.gold?3:1,g=Math.round((25+level*8+Math.random()*30)*m),got=['+'+g+' 🪙'];coins+=g;
+ if(Math.random()<.5||c.gold){const n=c.gold?3:1;potions+=n;got.push('+'+n+' 🧪')}
+ if(Math.random()<.5){const n=6*m;arrows+=n;got.push('+'+n+' 🏹')}
+ if(c.gold){ore+=2;got.push('+۲ فلز ستاره‌ای')}
+ spray(c.x,26,c.z,'#ffd23a',c.gold?60:30,140,200,5);flyTo(c.x,26,c.z,'#ffd23a',c.gold?16:8,6);
+ [523,784,1046].forEach((f,i)=>setTimeout(()=>sound(f,.25,'triangle',.1),i*110));
+ banner(c.gold?'✨ صندوق طلایی':'صندوق گنج',got.join('  '));gainXp(15*m+level*2);save();
+}
+function drawWorldChests(){
+ for(const c of chestsAround(1500)){
+  if(!seen(c))continue;const body=c.gold?'#e8b83a':'#8a5a30',trim=c.gold?'#fff2b0':'#d9aa4e';
+  draw(M.box,c.x,11,c.z,34,20,22,0,0,body);draw(M.box,c.x,24,c.z,36,8,24,0,0,body);
+  for(const s of [-12,12])draw(M.box,c.x+s,15,c.z,4,28,25,0,0,trim);
+  draw(M.box,c.x,18,c.z+12,7,8,3,0,0,trim);
+  if(c.gold){set(0,0,1,1);for(let i=0;i<5;i++){const k=(time*.5+i/5)%1;draw(M.box,c.x+Math.sin(i*2.4)*22,20+k*55,c.z+Math.cos(i*3.1)*14,3,3,3,time*3,time,'#fff2b0')}set(0,0,0,1)}
+ }
+}
+// ----- همراه -----
+function updatePet(dt){
+ const id=XS.pet;if(!id)return;const q=petObj;
+ const tx=player.x-player.dir*48,tz=player.z+14;let dx=tx-q.x,dz=tz-q.z,d=Math.hypot(dx,dz);
+ if(d>600){q.x=tx;q.z=tz;d=0}
+ q.moving=d>12;
+ if(q.moving){const v=Math.min(d*3.2,460)*dt/d;q.x+=dx*v;q.z+=dz*v;q.a=Math.atan2(dx,dz)}
+ q.cd-=dt;q.bite-=dt;
+ if(q.cd>0)return;
+ if(id==='pup'||id==='drake'){
+  const range=id==='pup'?130:330,g=wolves.find(g=>!g.dead&&Math.hypot(g.x-player.x,g.z-player.z)<range);
+  if(!g){q.cd=.3;return}
+  const dmg=Math.round((id==='pup'?5:7)*(1+.16*(level-1)));q.cd=id==='pup'?1.5:2.4;q.a=Math.atan2(g.x-q.x,g.z-q.z);
+  if(id==='pup'){q.x=g.x-Math.sin(q.a)*24;q.z=g.z-Math.cos(q.a)*24;q.bite=.3}
+  else{for(let i=1;i<=8;i++)parts.push({x:q.x+(g.x-q.x)*i/8,y:46-i*2,z:q.z+(g.z-q.z)*i/8,vx:0,vy:12,vz:0,g:0,life:.15+i*.03,color:i%2?'#ff9a1f':'#ffe56b',size:6});hiss({ft:'bandpass',f:900,to:300,d:.25,v:.18})}
+  // ضربه‌ی آخر با خود بازیکنه تا غنیمت و تجربه درست حساب بشه
+  if(g.hp>dmg)npcHit(g,dmg);
+ }else if(id==='fox'){
+  q.cd=28+Math.random()*20;if(indoors())return;
+  if(Math.random()<.6){const n=2+Math.floor(Math.random()*4)+Math.floor(level/3);coins+=n;float('🦊 +'+n+' 🪙','#ffd79a')}else{inv.berries++;float('🦊 +۱ میوه','#ffd79a')}
+  SFX.coin();
+ }else q.cd=1;
+}
+function drawPet(){
+ const id=XS.pet;if(!id||creator)return;const q=petObj,P=PETS[id],a=q.a,fly=id==='owl'||id==='drake';
+ const hop=fly?38+Math.sin(time*3)*6:q.moving?Math.abs(Math.sin(time*12))*8:q.bite>0?10:0;
+ const part=(side,y,fwd,sx,sy,sz,c,rx,m)=>{const [x,z]=off(q,a,side,fwd);draw(m||M.ball,x,y+hop,z,sx,sy,sz,a,rx||0,c)};
+ if(fly){
+  const f=Math.sin(time*(id==='owl'?8:11))*7;
+  part(0,12,0,8,id==='owl'?11:8,9,P.c);part(0,25,id==='owl'?1:6,7,7,7,P.c);
+  for(const s of [-1,1]){part(s*13,16+f,-1,11,1.6,6,id==='drake'?P.c2:P.c,0,M.box);part(s*3,27,id==='owl'?7:12,2.2,2.2,1.5,id==='owl'?'#ffd23a':'#ffe56b');part(s*3.5,32,id==='owl'?0:4,2,6,2,P.c,0,M.cone)}
+  if(id==='owl'){part(0,23,8,2,2,3,'#e8973a');part(0,10,6,5,6,4,P.c2)}else{part(0,11,-12,3,3,9,P.c);part(0,11,-20,3,6,3,P.c2,-1.4,M.cone)}
+ }else{
+  const sw=q.moving?Math.sin(time*14)*4:0;
+  part(0,13,0,7.5,8,13,P.c);part(0,21,12,7,7,7,P.c);part(0,19,19,3,3,4,id==='fox'?P.c2:P.c);part(0,19,23,1.5,1.5,1.5,'#1a1010');
+  for(const s of [-1,1]){part(s*4,26,11,3,9,3,P.c,0,M.cone);part(s*3,23,18,1.4,1.6,1,id==='pup'?P.c2:'#1a1010');part(s*4,4,7+s*sw,2.6,5,2.6,P.c);part(s*4,4,-7-s*sw,2.6,5,2.6,P.c)}
+  part(0,18+Math.sin(time*5)*2,-16,4,4,9,P.c);part(0,21+Math.sin(time*5)*2,-23,3.6,3.6,5,P.c2);
+ }
+}
+// ----- ماهیگیری -----
+const FISH=[['ماهی ریز',.5,1,6],['قزل‌آلا',.3,2,14],['کپور بزرگ',.16,3,26],['ماهی طلایی ✨',.04,3,150]];
+const pondNear=()=>indoors()?null:ponds.find(p=>biome(p.x,p.z)!==2&&Math.hypot(player.x-p.x,(player.z-p.z)*1.7)<p.r+45);
+function fishTap(){
+ if(!started||act&&!fishing)return;
+ if(!fishing){
+  const p=pondNear();if(!p)return;
+  const d=Math.hypot(p.x-player.x,p.z-player.z)||1,r=Math.min(d*.7,90);
+  fishing={x:player.x+(p.x-player.x)/d*r,z:player.z+(p.z-player.z)/d*r,px:player.x,pz:player.z,t:0,bite:2+Math.random()*4};
+  pa.a=face=Math.atan2(p.x-player.x,p.z-player.z);SFX.whoosh('fist');notify('🎣 قلاب انداختی؛ وقتی «!» اومد بزن');
+ }else if(fishing.t>=fishing.bite){
+  let r=Math.random(),f=FISH[0];for(const q of FISH){if((r-=q[1])<0){f=q;break}}
+  XS.fish++;if(f[3]>100)XS.gold++;inv.meat+=f[2];coins+=f[3];
+  spray(fishing.x,6,fishing.z,'#bfeaff',20,70,150,3);flyTo(fishing.x,8,fishing.z,f[3]>100?'#ffd23a':'#9ad0e8',5,8);
+  float('🐟 '+f[0]+'  +'+f[2]+' 🍖 +'+f[3]+' 🪙',f[3]>100?'#ffe27a':'#a8e2ff');SFX.water(.25);SFX.coin();gainXp(4+f[2]*2);fishing=null;
+ }else{notify('زود کشیدی! ماهی فرار کرد');fishing=null}
+}
+function updateFishing(dt){
+ const f=fishing;if(!f)return;
+ if(Math.hypot(player.x-f.px,player.z-f.pz)>12||atk||indoors()){fishing=null;return}
+ const before=f.t;f.t+=dt;
+ if(before<f.bite&&f.t>=f.bite){sound(880,.12,'square',.09);setTimeout(()=>sound(1180,.15,'square',.09),120);spray(f.x,6,f.z,'#dff6ff',14,60,90,3)}
+ if(f.t>f.bite+1.3){notify('ماهی در رفت...');fishing=null}
+}
+function drawFishing(){
+ const f=fishing;if(!f)return;const bite=f.t>=f.bite,y=bite?3+Math.sin(time*30)*3:6+Math.sin(time*4);
+ draw(M.ball,f.x,y,f.z,4,4,4,0,0,'#e2453d');draw(M.ball,f.x,y+4,f.z,3,3,3,0,0,'#ffffff');
+ for(let i=1;i<9;i++){const k=i/9;draw(M.box,player.x+(f.x-player.x)*k,52+(y-52)*k-Math.sin(k*Math.PI)*8,player.z+(f.z-player.z)*k,1,1,1,0,0,'#f4f4f4')}
+}
+// ----- دستاوردها -----
+const killCount=()=>Object.entries(stats).reduce((s,[k,v])=>s+(KINDS[k]&&Number.isFinite(v)?v:0),0);
+const ACH=[
+ ['k1','اولین پیروزی',killCount,1,30],['k25','شکارچی',killCount,25,120],['k100','جنگاور',killCount,100,400],['k300','افسانه',killCount,300,1200],
+ ['l5','سطح ۵',()=>level,5,80],['l10','سطح ۱۰',()=>level,10,200],['l20','سطح ۲۰',()=>level,20,600],
+ ['d1','اولین دخمه',()=>Object.keys(cleared).length,1,150],['d4','دخمه‌پیما',()=>Object.keys(cleared).length,4,500],['d8','فاتح دخمه‌ها',()=>Object.keys(cleared).length,8,1500],
+ ['v3','جهانگرد',()=>visited.length,3,150],['v6','نقشه‌کش',()=>visited.length,6,400],
+ ['c1','گنج اول',()=>XS.opened,1,30],['c10','گنج‌یاب',()=>XS.opened,10,200],['c30','پادشاه گنج',()=>XS.opened,30,700],
+ ['f1','اولین صید',()=>XS.fish,1,30],['f15','ماهیگیر',()=>XS.fish,15,150],['f50','صیاد بزرگ',()=>XS.fish,50,500],['fg','صید طلایی',()=>XS.gold,1,200],
+ ['r10','تیزپا',()=>stats.rabbits,10,80],['boss','افسانه‌کُش',()=>(bossDead?1:0)+(slain.sand?1:0)+(slain.frost?1:0),1,1000],['boss3','قهرمان سرزمین',()=>(bossDead?1:0)+(slain.sand?1:0)+(slain.frost?1:0),3,4000]
+];
+const PETNEED={pup:()=>killCount()>=25,owl:()=>visited.length>=3,drake:()=>XS.opened>=10};
+function checkAch(){
+ for(const k in PETNEED)if(!XS.pets[k]&&PETNEED[k]()){XS.pets[k]=1;banner('همراه تازه: '+PETS[k].n,'از دکمه‌ی قهرمان انتخابش کن');save();return}
+ for(const [id,n,get,goal,reward] of ACH)if(!XS.ach[id]&&get()>=goal){XS.ach[id]=1;coins+=reward;banner('🏆 '+n,'+'+reward+' سکه');SFX.level();save();return}
+}
+// ----- جایزه‌ی روزانه -----
+const DKEY='wildEarthDaily';
+const dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)};
+function dailyState(){
+ let s={last:0,streak:0};try{const v=JSON.parse(localStorage.getItem(DKEY));if(v&&Number.isFinite(v.last)&&Number.isFinite(v.streak))s=v}catch(e){}
+ const today=dayNo(),ready=today>s.last,next=today-s.last===1?s.streak%7+1:ready?1:s.streak;
+ return {today,ready,next};
+}
+const DAILY=[[40,0,0],[60,1,0],[90,0,10],[120,1,0],[160,1,15],[220,2,0],[500,3,30]];
+function claimDaily(){
+ const s=dailyState();if(!s.ready)return;const [c,p,a]=DAILY[s.next-1];coins+=c;potions+=p;arrows+=a;
+ try{localStorage.setItem(DKEY,JSON.stringify({last:s.today,streak:s.next}))}catch(e){}
+ dailyReady=false;banner('🎁 جایزه‌ی روز '+s.next,'+'+c+' سکه'+(p?' · +'+p+' معجون':'')+(a?' · +'+a+' تیر':''));SFX.level();save();
+}
+// ----- صفحه‌ی قهرمان -----
+function heroPanel(body,el,title){
+ const list=()=>el(body,'div','hlist');
+ const row=(box,ic,name,sub,btn,fn,off,on)=>{const r=el(box,'div','hrow'+(on?' on':''));el(r,'i','',ic);const t=el(r,'div');el(t,'b','',name);el(t,'span','',sub);if(btn){const b=el(r,'button','',btn);b.type='button';b.disabled=!!off;b.onclick=()=>{fn();hud();drawPanel()}}};
+ const s=dailyState();
+ title('جایزه‌ی روزانه');row(list(),'🎁','روز '+s.next+' از ۷',s.ready?'هر روز سر بزن؛ روز هفتم جایزه‌ی بزرگ':'امروز گرفتی؛ فردا برگرد',s.ready?'بگیر':'✓',claimDaily,!s.ready,s.ready);
+ title('مهارت‌ها · امتیاز آزاد: '+skFree());
+ let box=list();
+ for(const [k,ic,n,d,max] of SKILLS)row(box,ic,n+'  '+'●'.repeat(sk(k))+'○'.repeat(max-sk(k)),d,sk(k)<max?'ارتقا':'کامل',()=>{if(skFree()>0&&sk(k)<max){XS.sk[k]=sk(k)+1;if(k==='vit')hp=Math.min(maxHp(),hp+20);SFX.level();save()}},sk(k)>=max||!skFree());
+ if(skSpent())row(box,'↺','از نو چیدن','همه‌ی امتیازها برمی‌گرده',(40*level)+' سکه',()=>{if(coins>=40*level){coins-=40*level;XS.sk={};hp=Math.min(hp,maxHp());save()}},coins<40*level);
+ title('حیوان همراه');box=list();
+ const ICO={fox:'🦊',pup:'🐺',owl:'🦉',drake:'🐲'};
+ for(const k in PETS){const P=PETS[k],have=XS.pets[k],on=XS.pet===k;row(box,ICO[k],P.n,have?P.d:'🔒 '+P.how,have?(on?'همراهته':'صدا کن'):null,()=>{XS.pet=on?'':k;petObj.x=player.x;petObj.z=player.z;petObj.cd=3;save()},false,on)}
+ const done=ACH.filter(a=>XS.ach[a[0]]).length;
+ title('دستاوردها · '+done+' از '+ACH.length);box=list();
+ for(const [id,n,get,goal,reward] of ACH)row(box,XS.ach[id]?'🏆':'▫️',n,XS.ach[id]?'گرفته شد':Math.min(goal,get())+' / '+goal+' · جایزه '+reward+' سکه',null,null,false,XS.ach[id]);
+}
+// ----- موسیقی -----
+var music={vol:.5,bus:null,next:0,step:0,mood:'day'};
+try{const v=parseFloat(localStorage.getItem('wildMusic'));if(v>=0&&v<=1)music.vol=v}catch(e){}
+function setMusic(v){music.vol=v;if(music.bus)music.bus.gain.value=v*.5;try{localStorage.setItem('wildMusic',v)}catch(e){}}
+// گام‌ها (فاصله از نُتِ پایه)، آکوردها و سرعت هر حال‌وهوا
+const MOODS={
+ day:{root:220,beat:.34,scale:[0,2,4,7,9,12,14,16],chords:[0,5,7,0],lead:'triangle',den:.5},
+ night:{root:196,beat:.48,scale:[0,3,5,7,10,12,15,17],chords:[0,8,3,10],lead:'sine',den:.35},
+ town:{root:262,beat:.27,scale:[0,2,4,5,7,9,11,12],chords:[0,5,7,5],lead:'triangle',den:.65},
+ fight:{root:147,beat:.17,scale:[0,3,5,6,7,10,12,15],chords:[0,0,8,7],lead:'square',den:.7},
+ dungeon:{root:110,beat:.55,scale:[0,1,5,7,8,12,13],chords:[0,1,0,8],lead:'sine',den:.25}
+};
+function note(f,t,d,v,type,a){
+ const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;env(g,t,a||.02,d,v);o.connect(g);g.connect(music.bus);o.start(t);o.stop(t+(a||.02)+d+.05);
+}
+function musicTick(){
+ if(!audio||audio.state!=='running'||!music.vol||document.hidden)return;
+ if(!music.bus){music.bus=audio.createGain();music.bus.gain.value=music.vol*.5;const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;music.bus.connect(f);f.connect(audio.destination)}
+ const now=audio.currentTime;if(music.next<now)music.next=now+.05;
+ while(music.next<now+.25){
+  if(music.step%8===0){
+   const foe=playing&&wolves.some(g=>g.angry>0&&Math.hypot(g.x-player.x,g.z-player.z)<380);
+   music.mood=foe?'fight':dun?'dungeon':indoors()||inTown(player.x,player.z,0)?'town':darkness()>.6?'night':'day';
+  }
+  const m=MOODS[music.mood],i=music.step,t=music.next,hz=n=>m.root*Math.pow(2,n/12),ch=m.chords[Math.floor(i/16)%m.chords.length];
+  if(i%16===0){note(hz(ch-12),t,m.beat*14,.16,'sine',.3);note(hz(ch+7),t,m.beat*14,.05,'triangle',.6)}
+  if(i%4===0)note(hz(ch-(music.mood==='fight'?24:12)),t,m.beat*1.6,music.mood==='fight'?.22:.09,'triangle');
+  if(music.mood==='fight'&&i%2===0)note(i%4===2?190:60,t,.07,.2,'square',.005);
+  const h=(hash(i%32,Math.floor(i/64)+music.mood.length)>>>0)%1000;
+  if(h<m.den*1000)note(hz(ch+m.scale[h%m.scale.length]+12),t,m.beat*(h%3?1.4:2.8),music.mood==='fight'?.035:.07,m.lead);
+  music.step++;music.next+=m.beat;
+ }
+}
+// ----- حلقه -----
+function updateExtra(dt){
+ updatePet(dt);updateFishing(dt);
+ achT-=dt;if(achT<0){achT=1;dailyReady=dailyState().ready;checkAch()}
+}
+function extraHud(){
+ const f=$('fish');if(f){const on=!!fishing||!!pondNear()&&!act;f.style.display=on?'':'none';if(on){const bite=fishing&&fishing.t>=fishing.bite;f.classList.toggle('bite',!!bite);const t=bite?'!':'🎣';if(f.textContent!==t)f.textContent=t}}
+ const b=$('herobtn');if(b)b.classList.toggle('dot',skFree()>0||dailyReady);
 }
 reset();
 {const d=readSave();let ok=false;if(d){try{load(d);ok=true}catch(e){reset()}}
@@ -3611,7 +3853,7 @@ function onlinePanel(body,el,title,section,card){
 $('netmenu').onclick=()=>{NET.on=!NET.on;try{localStorage.setItem('wildNet',NET.on?'1':'0')}catch(e){}if(!NET.on&&NET.socks.length)setNet(false);NET.started=false;netUi()};
 netUi();
 // ===== برنامه‌ی نصبی و به‌روزرسانی =====
-const BUILD='202612272208';
+const BUILD='202612272219';
 if(/^https?:$/.test(location.protocol)&&BUILD!=='dev'){
  const head=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)};
  head('manifest','manifest.webmanifest');head('icon','icon-192.png');head('apple-touch-icon','icon-180.png');
