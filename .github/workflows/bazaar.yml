@@ -1,0 +1,42 @@
+name: Bazaar APK
+on:
+  push:
+    branches: [main]
+    paths: ['bazaar/**', '.github/workflows/bazaar.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BAZAAR_KEY: ${{ secrets.BAZAAR_KEY }}
+      KEY_PASS: ${{ secrets.BAZAAR_PASS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Copy game into the app
+        run: |
+          D=bazaar/app/src/main/assets/game
+          mkdir -p $D
+          cp -r index.html version.json manifest.webmanifest sw.js icon-*.png sfx $D/
+      - name: Build
+        run: |
+          if [ -n "$BAZAAR_KEY" ]; then
+            printf '%s' "$BAZAAR_KEY" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/frd.p12"
+            export KEY_FILE="$RUNNER_TEMP/frd.p12"
+          fi
+          cd bazaar && gradle --no-daemon assembleRelease
+      - name: Publish signed APK
+        if: env.BAZAAR_KEY != ''
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp bazaar/app/build/outputs/apk/release/app-release.apk WildEarth-FRD.apk
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs WildEarth-FRD.apk
+          gh release create "bazaar-$GITHUB_RUN_NUMBER" WildEarth-FRD.apk --title "WILD EARTH Bazaar $GITHUB_RUN_NUMBER" --notes "Signed APK for Cafe Bazaar" --latest=false
+      - name: Note
+        if: env.BAZAAR_KEY == ''
+        run: echo "::warning::Build OK. Add secrets BAZAAR_KEY and BAZAAR_PASS to publish a signed APK."

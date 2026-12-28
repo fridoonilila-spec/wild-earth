@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+def keyFile = System.getenv('KEY_FILE')
+android {
+  namespace 'ir.frd.wildearth'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'ir.frd.wildearth'
+    minSdk 26
+    targetSdk 35
+    versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+    versionName "1." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+  }
+  if (keyFile) {
+    signingConfigs { own {
+      storeFile file(keyFile); storeType 'pkcs12'
+      storePassword System.getenv('KEY_PASS'); keyAlias 'frd'; keyPassword System.getenv('KEY_PASS')
+    } }
+  }
+  buildTypes { release { if (keyFile) signingConfig signingConfigs.own; minifyEnabled false } }
+  lint { checkReleaseBuilds false }
+}
