@@ -875,7 +875,7 @@ function hailShow(p,line){
  el.onclick=()=>{const q=hail&&hail.p;hailEnd();if(q&&started)talk(q)};speak(line);
 }
 function hailTick(dt){
- hailCool-=dt;
+ hailCool-=dt;deedTick(dt);
  if(hail){hail.t-=dt;if(hail.t<=0||Math.hypot(hail.p.x-player.x,hail.p.z-player.z)>260||$('talk').style.display==='block')hailEnd()}
 }
 // NPC جلو می‌آد؛ true یعنی مشغول همین کاره
@@ -886,23 +886,68 @@ function approach(p,dt,night){
  p.come+=dt;if(d>420||p.come>9){p.coming=false;p.hailDay=day;return false}
  p.a=Math.atan2(player.x-p.x,player.z-p.z);
  if(d>62){walkTo(p,player.x,player.z,80,dt);return true}
- p.coming=false;p.hailDay=day;hailCool=25;const line=opener(p);say(p,line.length>42?line.slice(0,40)+'…':line);hailShow(p,line);return true;
+ p.coming=false;p.hailDay=day;hailCool=25;const line=deedLine(p)||opener(p);say(p,line.length>42?line.slice(0,40)+'…':line);hailShow(p,line);return true;
 }
 function greet(p){
  const f=fr(p);if(p.v.race&&f<3&&Math.random()<.7)return pick(RACE[p.v.race].hi);
  if(hp<maxHp()*.35)return 'رنگت پریده! برو یه چیزی بخور.';
  if(ev&&ev.id==='raid')return 'راهزن‌ها! کمکمون کن!';
  if(ev&&ev.id==='festival')return 'بیا وسط، جشنه!';
+ const dl=deedLine(p);if(dl)return dl;
+ if(Math.random()<.3)return moodLine(p);
  if(f>=8)return pick(['رفیق خودم! دلم برات تنگ شده بود.','هر وقت تو هستی خیالم راحته.']);
  if(f>=3)return pick(['باز هم تو! خوش اومدی.','چه خبر، قهرمان؟']);
  return chatter(p);
 }
+// ===== آدم‌های زنده: خبر کارهات، حال‌وهوا و گپ چندنوبتی =====
+let deeds=[],deedSnap=null,deedT=0,deedN=0;
+function deedState(){return {lv:level,cl:Object.keys(cleared).length,boss:bossDead,sl:Object.keys(slain).length,w:weapon,g:guildN,k:Object.values(stats).reduce((a,b)=>a+(+b||0),0)}}
+function addDeed(k,t){deeds=[{id:++deedN,k,t},...deeds.filter(d=>d.k!==k)].slice(0,6)}
+function deedTick(dt){
+ if((deedT-=dt)>0)return;deedT=1.5;const n=deedState(),o=deedSnap;
+ // بعد از بارگذاری یا شروع دوباره، مقایسه نکن
+ if(!o||n.lv<o.lv||n.k<o.k||n.lv-o.lv>3||n.k-o.k>12){deedSnap=n;deeds=[];return}
+ if(n.boss&&!o.boss)addDeed('boss','کوه‌غرّان رو زمین زدی');
+ if(n.sl>o.sl)addDeed('legend','یه هیولای افسانه‌ای رو شکست دادی');
+ if(n.cl>o.cl)addDeed('dun','ته یه دخمه رو درآوردی');
+ if(n.g>o.g)addDeed('job','یه قرارداد انجمن رو تموم کردی');
+ if(n.lv>o.lv)addDeed('lv','رسیدی به سطح '+n.lv);
+ if(n.w!==o.w&&n.w!=='fist'&&WEAPONS[n.w])addDeed('wp',WEAPONS[n.w].n+' دستت گرفتی');
+ if(Math.floor(n.k/10)>Math.floor(o.k/10))addDeed('kill',Math.floor(n.k/10)*10+' تا هیولا از پا درآوردی');
+ deedSnap=n;
+}
+// هر آدم هر خبر را فقط یک بار می‌گوید
+function deedLine(p){
+ const d=deeds.find(d=>d.id>(p.heard||0));if(!d)return '';p.heard=d.id;
+ const who=look.name?look.name+'، ':'';
+ return who+pick(['شنیدم '+d.t+'! راسته؟','همه می‌گن '+d.t+'. دمت گرم!',d.t+'؟ باورم نمی‌شه!']);
+}
+const NPCMOOD=['سرحال','خسته','کنجکاو','دلشوره‌دار','شوخ'];
+const moodOf=p=>NPCMOOD[hash(p.name.charCodeAt(0)+day*13,p.name.length*7+VILLAGES.indexOf(p.v))%NPCMOOD.length];
+function moodLine(p){
+ const S=soul(p);
+ return {'سرحال':'امروز حالم خیلی خوبه! هوس '+S.hobby+' کردم.','خسته':'دیشب درست نخوابیدم... سرم سنگینه.','کنجکاو':'تو که همه‌جا رو گشتی، چیز عجیبی ندیدی؟','دلشوره‌دار':'یه دلشوره‌ای دارم؛ فکر '+S.fear+' از سرم نمی‌ره.','شوخ':'یه سؤال: اگه گرگ سلام کنه، جوابش رو می‌دی یا فرار می‌کنی؟'}[moodOf(p)];
+}
+// گپ چند جمله‌ای؛ نوبت به نوبت
+function convo(p,q){
+ const S=soul(p),R=soul(q),d=deeds[0],list=[
+  [q.name+'، '+S.kin+' خوبن؟','شکر. تو چی، هنوز سرگرم '+S.hobby+'ی؟','آره، ولی وقت نمی‌کنم.'],
+  ['شنیدم آرزوت '+R.dream+'ه.','کی بهت گفت؟!','تو دهکده هیچی پنهون نمی‌مونه.'],
+  ['امروز '+S.food+' داریم، میای؟','مگه می‌شه نیام؟','پس دیر نکنی.'],
+  ['هنوز از '+R.fear+' می‌ترسی؟','تو نمی‌ترسی؟','راستش... چرا.'],
+  pick(TALKS)];
+ if(rain)list.push(['این بارون تمومی نداره.','برای زمین خوبه.','برای کمر من نه!']);
+ if(ev&&EVENTS[ev.id])list.push([EVENTS[ev.id].n+' رو شنیدی؟','آره، حواست به بچه‌ها باشه.','هست.']);
+ if(d){const t=d.t.replace(/ی$/,'');list.push(['اون مسافر رو دیدی؟ می‌گن کار بزرگی کرده.','آره، همه‌ی میدون حرفشه.','کاش منم دل و جرئتش رو داشتم.'])}
+ let x;for(let i=0;i<4;i++){x=pick(list);if(x[0]!==p.lastTalk)break}p.lastTalk=x[0];return x;
+}
+function talkChain(p,q,lines,t){const [first,...rest]=lines;p.reply={t,text:first,next:rest,to:q};q.sayT=Math.max(q.sayT,0)}
 function living(p,dt,night){
  // گفتگوی دو نفره
- if(p.reply&&(p.reply.t-=dt)<=0){say(p,p.reply.text);p.reply=null}
+ if(p.reply&&(p.reply.t-=dt)<=0){const r=p.reply;p.reply=null;say(p,r.text);if(r.to){p.a=Math.atan2(r.to.x-p.x,r.to.z-p.z);if(r.next&&r.next.length&&Math.hypot(r.to.x-p.x,r.to.z-p.z)<120)talkChain(r.to,p,r.next,2.4)}}
  if(!night&&p.sayT<-9&&Math.random()<dt*.15){
   const q=npcs.find(q=>q!==p&&q.v===p.v&&!q.hidden&&q.sayT<-6&&Math.hypot(q.x-p.x,q.z-p.z)<75);
-  if(q){const [a,b]=pick(TALKS);say(p,a);q.reply={t:2.2,text:b};q.sayT=0;p.a=Math.atan2(q.x-p.x,q.z-p.z);q.a=p.a+Math.PI;p.wait=q.wait=4.5}
+  if(q){const [a,...b]=convo(p,q);say(p,a);talkChain(q,p,b,2.3);q.sayT=0;p.a=Math.atan2(q.x-p.x,q.z-p.z);q.a=p.a+Math.PI;p.wait=q.wait=7.5}
  }
 }
 function hireAlly(name){ally={name,x:player.x-50,z:player.z+20,a:0,walk:0,cd:0,swing:0,sayT:0,say:'',shirt:'#4f6b3a',hair:'#8a4a1c',role:'ally'};say(ally,'بزن بریم!')}
@@ -1487,7 +1532,7 @@ const norm_=s=>s.replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u0
 const KIN=['یه خواهر کوچیک','مادر پیرم','دو تا بچه‌ی شیطون','برادرم که رفته شهر دور','پدربزرگم'];
 const HOBBY=['ماهیگیری','قصه گفتن','نقاشی کشیدن','آشپزی','ستاره‌ها رو نگاه کردن','کنده‌کاری روی چوب','آواز خوندن'];
 const FEAR=['شب‌های ماه خونین','صدای سایه‌دندان‌ها','تاریکی دخمه‌ها','توفان','اینکه محصول خراب بشه'];
-const DREAM=['دیدن دریا','باز کردن مغازه‌ی خودم','ماجراجو شدن','ساختن یه خونه‌ی دو طبقه','دیدن سرزمین برفی'];
+const DREAM=['دیدن دریا','داشتن یه مغازه','ماجراجو شدن','ساختن یه خونه‌ی دو طبقه','دیدن سرزمین برفی'];
 const FOOD=['آش داغ','نون تازه','سیب سرخ','کباب','خرما'];
 function soul(p){
  let q=hash(p.name.charCodeAt(0)*31+p.name.length,VILLAGES.indexOf(p.v)*17+p.role.length+p.name.charCodeAt(1));
@@ -1628,7 +1673,7 @@ function localReply(p,msg,did){
 }
 async function serverReply(p,msg){
  const m=memOf(p);
- const res=await fetch(NPC_SERVER,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:p.name,role:roleName(p),nature:natureOf(p),situation:situation(p),history:m.h,msg})});
+ const res=await fetch(NPC_SERVER,{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout?AbortSignal.timeout(9000):undefined,body:JSON.stringify({name:p.name,role:roleName(p),nature:natureOf(p),situation:situation(p),history:m.h,msg})});
  if(!res.ok)throw new Error(res.status);return String((await res.json()).text||'').slice(0,300);
 }
 async function offline(p,msg){
@@ -4056,7 +4101,7 @@ function onlinePanel(body,el,title,section,card){
 $('netmenu').onclick=()=>{NET.on=!NET.on;try{localStorage.setItem('wildNet',NET.on?'1':'0')}catch(e){}if(!NET.on&&NET.socks.length)setNet(false);NET.started=false;netUi()};
 netUi();
 // ===== برنامه‌ی نصبی و به‌روزرسانی =====
-const BUILD='202612281025';
+const BUILD='202612281030';
 if(/^https?:$/.test(location.protocol)&&BUILD!=='dev'){
  const head=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)};
  head('manifest','manifest.webmanifest');head('icon','icon-192.png');head('apple-touch-icon','icon-180.png');
