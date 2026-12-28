@@ -2161,6 +2161,7 @@ function drawPanel(){
   row('دوربین',[[1.45,'نزدیک'],[1,'عادی'],[.7,'دور']],zoom,v=>{zoom=v});
   row('بازی آنلاین',[[false,'خاموش'],[true,'روشن']],NET.on,v=>{NET.started=true;setNet(v)});
   el(body,'p','note','اگر بازی کند شد، «وضوح» را «عادی» یا «گرافیک» را «روان» کن.');
+  el(body,'p','note','صداها ضبط واقعی و آزاد (CC0) هستند: Kenney، rubberduck، Fantozzi، TinyWorlds، cynicmusic و ضبط‌کننده‌های Freesound. زوزه‌ی گرگ: «Wolves howling» از Sacha.Julien، مجوز CC BY 4.0 (برش‌خورده).');
   section('شخصیت و ذخیره');
   card('eye','ظاهر شخصیت','تغییر',()=>openCreator(null,false));
   card('scroll','ذخیره‌ی بازی','ذخیره',()=>save(true));
@@ -2304,7 +2305,7 @@ $('crrand').onclick=()=>{
  z.onpointerup=z.onpointercancel=()=>drag=null;}
 function begin(){
  try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
- $('menu').style.display='none';$('creator').style.display='none';document.body.classList.remove('intro');started=playing=true;
+ loadSounds();$('menu').style.display='none';$('creator').style.display='none';document.body.classList.remove('intro');started=playing=true;
 }
 let confirmNew=false,lastBiome=-1;
 const hello=(kept)=>setTimeout(()=>{if(magic)banner('✨ '+magic.name,(kept?'قدرت تو عوض نمی‌شه · ':'قدرت اختصاصی تو · ')+magic.trait)},700);
@@ -3576,7 +3577,7 @@ function heroPanel(body,el,title){
  for(const [id,n,get,goal,reward] of ACH)row(box,XS.ach[id]?'🏆':'▫️',n,XS.ach[id]?'گرفته شد':Math.min(goal,get())+' / '+goal+' · جایزه '+reward+' سکه',null,null,false,XS.ach[id]);
 }
 // ----- موسیقی -----
-var music={vol:.5,bus:null,next:0,step:0,mood:'day'};
+var music={vol:.35,bus:null,next:0,step:0,mood:'day'};
 try{const v=parseFloat(localStorage.getItem('wildMusic'));if(v>=0&&v<=1)music.vol=v}catch(e){}
 function setMusic(v){music.vol=v;if(music.bus)music.bus.gain.value=v*.5;try{localStorage.setItem('wildMusic',v)}catch(e){}}
 // گام‌ها (فاصله از نُتِ پایه)، آکوردها و سرعت هر حال‌وهوا
@@ -3593,6 +3594,7 @@ function note(f,t,d,v,type,a){
 function musicTick(){
  if(!audio||audio.state!=='running'||!music.vol||document.hidden)return;
  if(!music.bus){music.bus=audio.createGain();music.bus.gain.value=music.vol*.5;const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=2600;music.bus.connect(f);f.connect(audio.destination)}
+ if(fightMusic()){music.next=0;music.mood='fight';return}
  const now=audio.currentTime;if(music.next<now)music.next=now+.05;
  while(music.next<now+.25){
   if(music.step%8===0){
@@ -3695,6 +3697,7 @@ function babble(p,text,vol){
 // صدای محیط
 function ambience(dt){
  if(!audio)return;
+ if(ambienceRec(dt))return;
  snd.bird-=dt;snd.idle-=dt;
  const out=!indoors(),night=darkness()>.6;
  if(snd.bird<0){snd.bird=1.6+Math.random()*3.5;
@@ -3710,8 +3713,117 @@ function ambience(dt){
 }
 function stepSound(){
  if(riding){SFX.hoof();return}
- const k=dun||inside?'stone':inPond(player.x,player.z,0)?'water':inTown(player.x,player.z,0)?'stone':biome(player.x,player.z)===2?'snow':'grass';
+ const k=inside?'wood':dun?'stone':inPond(player.x,player.z,0)?'water':inTown(player.x,player.z,0)?'stone':biome(player.x,player.z)===2?'snow':'grass';
  SFX.step(k);
+}
+// ===== صدای ضبط‌شده‌ی واقعی (CC0؛ زوزه‌ی گرگ CC BY 4.0) با فاصله، جهت و پژواک =====
+var AU={buf:{},asked:false,beds:{},last:{},rev:null,send:null,bird:4,owl:14,fox:40,thunder:12,howl:-9};
+const SFILES=('step_grass:3 step_stone:3 step_wood:3 step_dirt:3 step_snow:3 chop:3 mine:3 hitl:2 hith:2 punch:3 punchbig:3 blade:3 cloth:3 slice:2 coin:2 door:1 creak:1 latch:1 pot:1 growl:1 drop:2 thunder:1').split(' ')
+ .flatMap(s=>{const [n,c]=s.split(':');return Array.from({length:+c},(_,i)=>n+i)})
+ .concat(['v_bird','v_owl','v_fox','v_howl','a_day','a_night','a_wind','a_rain','a_fire','a_cave','a_river','a_frogs','m_battle','m_battle2','m_boss']);
+function loadSounds(){
+ if(AU.asked||!audio)return;AU.asked=true;
+ // کوتاه‌ها اول؛ چهار تا چهار تا تا بازی گیر نکنه
+ const q=SFILES.slice(),next=()=>{const n=q.shift();if(!n)return;
+  fetch('sfx/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>audio.decodeAudioData(a,ok,no))).then(b=>{AU.buf[n]=b}).catch(()=>{}).then(next)};
+ for(let i=0;i<4;i++)next();
+}
+function reverb(){
+ if(AU.send||!sOut())return;
+ const n=Math.floor(audio.sampleRate*1.9),ir=audio.createBuffer(2,n,audio.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
+ AU.rev=audio.createConvolver();AU.rev.buffer=ir;AU.send=audio.createGain();AU.send.gain.value=0;AU.send.connect(AU.rev);AU.rev.connect(sOut());
+}
+function smp(name,o){
+ const b=AU.buf[name],out=b&&sOut();if(!out)return false;o=o||{};const vol=o.v===undefined?1:o.v;if(vol<.01)return true;
+ reverb();
+ const t=audio.currentTime+(o.at||0),s=audio.createBufferSource(),g=audio.createGain();s.buffer=b;
+ s.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*(o.jit===undefined?.1:o.jit));g.gain.value=vol;
+ let n=s;
+ if(o.lp){const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;n.connect(f);n=f}
+ n.connect(g);n=g;
+ if(o.pan&&audio.createStereoPanner){const p=audio.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,o.pan));n.connect(p);n=p}
+ n.connect(out);n.connect(AU.send);s.start(t);return true;
+}
+// یکی از چند ضبط، بدون تکرارِ پشت‌سرهم
+function vary(pre,count,o){
+ let i=Math.floor(Math.random()*count);if(count>1&&i===AU.last[pre])i=(i+1)%count;AU.last[pre]=i;return smp(pre+i,o);
+}
+// جای صدا نسبت به بازیکن: دورتر = آرام‌تر و خفه‌تر
+function from(x,z,R,v){const k=near1(x,z,R);return {v:v*k,pan:(x-player.x)/(R*.6),lp:k<.55?900+k*6000:0}}
+{const old={};for(const k in SFX)old[k]=SFX[k];
+ const swap=(k,fn)=>{SFX[k]=(...a)=>{if(!fn(...a))old[k](...a)}};
+ swap('step',k=>k!=='water'&&vary('step_'+(k==='grass'&&biome(player.x,player.z)===1?'dirt':k),3,{v:k==='stone'?.3:.42}));
+ swap('hoof',()=>AU.buf.step_dirt0&&[0,.11].every(at=>vary('step_dirt',3,{v:.55,rate:.72,at})));
+ swap('punch',big=>{if(!vary(big?'punchbig':'punch',3,{v:big?.95:.75}))return false;vary(big?'hith':'hitl',2,{v:.35});return true});
+ swap('slash',big=>{if(!vary('slice',2,{v:.75,rate:big?.85:1}))return false;vary(big?'punchbig':'punch',3,{v:.45});if(big)vary('blade',3,{v:.3,rate:.8});return true});
+ swap('whoosh',w=>vary('cloth',3,{v:w==='battle'?.7:.45,rate:w==='battle'?.75:w==='fist'?1.35:1.1}));
+ swap('chop',()=>vary('chop',3,{v:.85,jit:.14}));
+ swap('mine',()=>vary('mine',3,{v:.8,jit:.14}));
+ swap('rustle',()=>AU.buf.cloth0&&[0,.12,.24].every(at=>vary('cloth',3,{v:.35,rate:1.25,at})));
+ swap('coin',()=>vary('coin',2,{v:.5}));
+ swap('bow',()=>{if(!vary('cloth',3,{v:.4,rate:1.6}))return false;tone({type:'triangle',f:420,to:130,d:.14,v:.14,vib:45,depth:30});return true});
+ swap('hurt',fem=>{if(!vary('punch',3,{v:.7,rate:.85}))return false;tone({type:'sawtooth',f:fem?430:200,to:fem?300:130,d:.16,v:.07,lp:fem?1300:750,q:2});return true});
+ swap('wolf',(k,v)=>{
+  if(k!=='howl')return smp('growl0',{v:v*.7,rate:k==='hurt'?1.35:1.08});
+  if(!AU.buf.v_howl)return false;if(time-AU.howl>25){AU.howl=time;smp('v_howl',{v,pan:Math.random()*1.4-.7,jit:.04})}return true});
+ swap('boar',(k,v)=>smp('growl0',{v:v*.75,rate:k==='hurt'?1.75:1.38,lp:3200}));
+ swap('bear',(k,v)=>smp('growl0',{v:v,rate:k==='hurt'?.82:.62}));
+ swap('water',v=>!!AU.buf.a_river);swap('fire',v=>!!AU.buf.a_fire);swap('frog',()=>!!AU.buf.a_frogs);
+}
+// حلقه‌ی محیط با محو شدنِ دو سر، تا درزِ تکرار شنیده نشه
+function bed(name,target){
+ const b=AU.buf[name],out=b&&sOut();if(!out)return;
+ let B=AU.beds[name];
+ if(!B){if(target<.01)return;B=AU.beds[name]={g:audio.createGain(),next:0,src:[],off:0};B.g.gain.value=0;B.g.connect(out)}
+ const now=audio.currentTime,F=2;B.g.gain.setTargetAtTime(target,now,.7);
+ if(target<.01){B.off=B.off||now;if(now-B.off>4){for(const s of B.src)try{s.stop()}catch(e){}B.g.disconnect();delete AU.beds[name]}return}
+ B.off=0;
+ if(B.next<now+1){
+  const at=Math.max(now,B.next),s=audio.createBufferSource(),g=audio.createGain(),d=b.duration;s.buffer=b;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(1,at+F);g.gain.setValueAtTime(1,at+d-F);g.gain.linearRampToValueAtTime(0,at+d);
+  s.connect(g);g.connect(B.g);s.start(at);B.src.push(s);if(B.src.length>2)B.src.shift();B.next=at+d-F;
+ }
+}
+function ambienceRec(dt){
+ if(!AU.buf.a_day&&!AU.buf.a_night)return false;
+ reverb();if(AU.send)AU.send.gain.setTargetAtTime(dun?.55:inside?.16:.04,audio.currentTime,.3);
+ const out=!indoors(),night=darkness()>.6,B=biome(player.x,player.z),town=out&&inTown(player.x,player.z,0),wet=out&&!!rain;
+ const pond=out&&B!==2?ponds.find(p=>Math.hypot(p.x-player.x,p.z-player.z)<p.r+320):null,water=pond?near1(pond.x,pond.z,pond.r+340):0;
+ const fire=out?fires.reduce((m,f)=>Math.max(m,near1(f.x,f.z,340)),0):0;
+ bed('a_day',out&&!night&&!wet&&B!==2?(town?.22:.4)*(B===1?.4:1):0);
+ bed('a_night',out&&night&&!wet&&B!==2?.34:0);
+ bed('a_wind',out?(B===2?.6:B===1?.45:.1):0);
+ bed('a_rain',rain&&!dun?(out?.65:.18):0);
+ bed('a_river',water*.55);
+ bed('a_frogs',night?water*.45:0);
+ bed('a_fire',Math.max(fire*.9,inside?.22:0));
+ bed('a_cave',dun?.6:0);
+ AU.bird-=dt;AU.owl-=dt;AU.fox-=dt;AU.thunder-=dt;
+ const far=v=>({v:v*(.6+Math.random()*.4),pan:Math.random()*1.6-.8,jit:.06});
+ if(AU.bird<0){AU.bird=7+Math.random()*13;if(out&&!night&&!wet&&B!==2)smp('v_bird',far(.3))}
+ if(AU.owl<0){AU.owl=24+Math.random()*30;if(out&&night&&!wet)smp('v_owl',far(.4))}
+ if(AU.fox<0){AU.fox=60+Math.random()*80;if(out&&night&&!town)smp('v_fox',far(.28))}
+ if(AU.thunder<0){AU.thunder=18+Math.random()*30;if(wet)smp('thunder0',far(.6))}
+ snd.idle-=dt;
+ if(snd.idle<0){snd.idle=2.4+Math.random()*3.5;
+  const g=wolves.find(g=>!g.dead&&near1(g.x,g.z,600)>0);if(g)beast(g,'idle');
+  else if(out){const r=rabbits.find(r=>near1(r.x,r.z,220)>0);if(r&&Math.random()<.3)SFX.rabbit()}
+ }
+ return true;
+}
+// موسیقیِ ضبط‌شده برای نبرد
+function fightMusic(){
+ if(!audio||audio.state!=='running')return false;
+ const now=audio.currentTime,boss=playing&&wolves.some(g=>isBig(g.type)&&!g.dead&&Math.hypot(g.x-player.x,g.z-player.z)<520);
+ const foe=playing&&(boss||wolves.some(g=>g.angry>0&&Math.hypot(g.x-player.x,g.z-player.z)<380));
+ if(foe){AU.calm=now+4;if(!AU.fight||boss&&AU.track!=='m_boss')AU.fight=boss?'m_boss':Math.random()<.5?'m_battle':'m_battle2'}
+ else if(!(now<AU.calm))AU.fight=null;
+ const want=AU.fight&&AU.buf[AU.fight]&&music.vol?AU.fight:null;
+ if(AU.track&&AU.track!==want){const {s,g}=AU.mus;g.gain.setTargetAtTime(0,now,.6);s.stop(now+2.5);AU.track=null}
+ if(want&&!AU.track){const s=audio.createBufferSource(),g=audio.createGain();s.buffer=AU.buf[want];s.loop=true;g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(music.vol*.7,now+1.2);s.connect(g);g.connect(audio.destination);s.start(now);AU.mus={s,g};AU.track=want}
+ if(AU.track)AU.mus.g.gain.setTargetAtTime(music.vol*.7,now+1.2,.3);
+ return !!want;
 }
 // ===== بازی آنلاین: همه توی یک دنیا =====
 // از سرورهای عمومی رایگان MQTT استفاده می‌شه؛ پیام‌ها ورودیِ غیرقابل‌اعتماد حساب می‌شن
@@ -3853,7 +3965,7 @@ function onlinePanel(body,el,title,section,card){
 $('netmenu').onclick=()=>{NET.on=!NET.on;try{localStorage.setItem('wildNet',NET.on?'1':'0')}catch(e){}if(!NET.on&&NET.socks.length)setNet(false);NET.started=false;netUi()};
 netUi();
 // ===== برنامه‌ی نصبی و به‌روزرسانی =====
-const BUILD='202612272219';
+const BUILD='202612280424';
 if(/^https?:$/.test(location.protocol)&&BUILD!=='dev'){
  const head=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)};
  head('manifest','manifest.webmanifest');head('icon','icon-192.png');head('apple-touch-icon','icon-180.png');
