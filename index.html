@@ -3418,7 +3418,7 @@ function render(dt){
   ctx.font='bold 11px Tahoma';ctx.fillStyle=g.lv>level+3?'#ff6b5e':g.lv>level?'#ffd45a':'#c9ffb0';ctx.fillText((g.wind>0?'❗ ':'')+(g.elite?'★ '+g.title:K.n)+' · '+g.lv,p[0],p[1]-4);
  });
  const bubble=(q)=>{if(q.hidden||!seen(q)||(q!==ally&&!sameRoom(q)))return;const p=project(q.x,98,q.z);ctx.font='10px Tahoma';
-  if(q.sayT>0){const wd=ctx.measureText(q.say).width+14;ctx.fillStyle='#fffaeaee';ctx.fillRect(p[0]-wd/2,p[1]-20,wd,17);ctx.fillStyle='#2b1c10';ctx.fillText(q.say,p[0],p[1]-8)}
+  if(q.sayT>0){const tx=q.say.length>36?q.say.slice(0,34)+'…':q.say,wd=ctx.measureText(tx).width+14;ctx.fillStyle='#fffaeaee';ctx.fillRect(p[0]-wd/2,p[1]-20,wd,17);ctx.fillStyle='#2b1c10';ctx.fillText(tx,p[0],p[1]-8)}
   else if(Math.hypot(q.x-player.x,q.z-player.z)<(['elder','smith','clerk','keeper','host'].includes(q.role)?260:110)){if(q.role==='elder'||q.role==='clerk'){ctx.font='bold 20px Tahoma';ctx.fillStyle='#ffd45a';ctx.fillText('!',p[0],p[1]-6+Math.sin(time*5)*3)}else{ctx.fillStyle='#fff';ctx.strokeStyle='#000a';ctx.lineWidth=3;const nm=q.role==='smith'?'⚒ '+q.name:q.name;ctx.strokeText(nm,...p);ctx.fillText(nm,...p)}}};
  // فقط دو حرفِ نزدیک‌تر نشون داده می‌شه
  let talking=0;npcs.slice().sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z)).forEach(q=>{if(q.sayT>0&&sameRoom(q)&&!q.hidden&&seen(q)&&++talking>2)return;bubble(q)});
@@ -4101,7 +4101,7 @@ function onlinePanel(body,el,title,section,card){
 $('netmenu').onclick=()=>{NET.on=!NET.on;try{localStorage.setItem('wildNet',NET.on?'1':'0')}catch(e){}if(!NET.on&&NET.socks.length)setNet(false);NET.started=false;netUi()};
 netUi();
 // ===== برنامه‌ی نصبی و به‌روزرسانی =====
-const BUILD='202612281031';
+const BUILD='202612281056';
 if(/^https?:$/.test(location.protocol)&&BUILD!=='dev'){
  const head=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)};
  head('manifest','manifest.webmanifest');head('icon','icon-192.png');head('apple-touch-icon','icon-180.png');
