@@ -931,7 +931,7 @@ function moodLine(p){
 // گپ چند جمله‌ای؛ نوبت به نوبت
 function convo(p,q){
  const S=soul(p),R=soul(q),d=deeds[0],list=[
-  [q.name+'، '+S.kin+' خوبن؟','شکر. تو چی، هنوز سرگرم '+S.hobby+'ی؟','آره، ولی وقت نمی‌کنم.'],
+  [q.name+'، '+S.kin+' سراغت رو می‌گرفت.','سلام برسون. تو چی، هنوز سرگرم '+S.hobby+'ی؟','آره، ولی وقت نمی‌کنم.'],
   ['شنیدم آرزوت '+R.dream+'ه.','کی بهت گفت؟!','تو دهکده هیچی پنهون نمی‌مونه.'],
   ['امروز '+S.food+' داریم، میای؟','مگه می‌شه نیام؟','پس دیر نکنی.'],
   ['هنوز از '+R.fear+' می‌ترسی؟','تو نمی‌ترسی؟','راستش... چرا.'],
@@ -4101,7 +4101,7 @@ function onlinePanel(body,el,title,section,card){
 $('netmenu').onclick=()=>{NET.on=!NET.on;try{localStorage.setItem('wildNet',NET.on?'1':'0')}catch(e){}if(!NET.on&&NET.socks.length)setNet(false);NET.started=false;netUi()};
 netUi();
 // ===== برنامه‌ی نصبی و به‌روزرسانی =====
-const BUILD='202612281030';
+const BUILD='202612281031';
 if(/^https?:$/.test(location.protocol)&&BUILD!=='dev'){
  const head=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.appendChild(l)};
  head('manifest','manifest.webmanifest');head('icon','icon-192.png');head('apple-touch-icon','icon-180.png');
